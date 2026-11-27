@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Readers{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <h2>👤 Readers</h2>
+  <div class="topbar-actions">
+    <form class="search-form" method="get">
+      <input type="search" name="q" class="search-input" placeholder="Search name, email..." value="{{ search }}">
+      <button type="submit" class="btn btn-outline btn-sm">Search</button>
+      {% if search %}<a href="{{ url_for('lecteurs') }}" class="btn btn-outline btn-sm">✕</a>{% endif %}
+    </form>
+    <button class="btn btn-primary" onclick="openModal('modal-add')">+ Add Reader</button>
+  </div>
+</div>
+
+<div class="content">
+  <p class="result-info"><strong>{{ "{:,}".format(total) }}</strong> readers — page {{ page }} of {{ pages }}</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Email</th><th>Phone</th><th>Type</th><th>Since</th><th style="width:110px;">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for l in lecteurs %}
+        <tr>
+          <td>{{ l.nom }} {{ l.prenom }}</td>
+          <td>{{ l.email or '—' }}</td>
+          <td>{{ l.telephone or '—' }}</td>
+          <td>
+            {% set type_colors = {'Etudiant':'blue','Enseignant':'green','Personnel':'yellow','Externe':'gray'} %}
+            <span class="badge badge-{{ type_colors.get(l.type_lecteur, 'gray') }}">{{ l.type_lecteur }}</span>
+          </td>
+          <td>{{ l.date_inscription or '—' }}</td>
+          <td>
+            <div style="display:flex; gap:4px;">
+              <button class="btn btn-outline btn-xs"
+                      onclick="openEditModal({{ l.id_lecteur }}, {{ l.nom|tojson }}, {{ l.prenom|tojson }}, {{ (l.email or '')|tojson }}, {{ (l.telephone or '')|tojson }}, {{ l.type_lecteur|tojson }})">✏️</button>
+              <form method="post" action="{{ url_for('lecteurs_delete', id=l.id_lecteur) }}"
+                    onsubmit="return confirm(this.getAttribute('data-confirm'))" data-confirm="Delete this reader?" style="display:inline;">
+                <button type="submit" class="btn btn-danger btn-xs">🗑</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">
+          <div class="empty-state">
+            <div class="empty-icon">👤</div>
+            <p>No readers yet. Add your first reader!</p>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pages > 1 %}
+  <div class="pagination">
+    <a class="page-link {% if page<=1 %}disabled{% endif %}" href="?page={{ page-1 }}{% if search %}&q={{ search }}{% endif %}">‹</a>
+    {% for p in range([1,page-3]|max, [pages+1,page+4]|min) %}
+    <a class="page-link {% if p==page %}active{% endif %}" href="?page={{ p }}{% if search %}&q={{ search }}{% endif %}">{{ p }}</a>
+    {% endfor %}
+    <a class="page-link {% if page>=pages %}disabled{% endif %}" href="?page={{ page+1 }}{% if search %}&q={{ search }}{% endif %}">›</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Add Modal -->
+<div class="modal-backdrop" id="modal-add">
+  <div class="modal">
+    <div class="modal-header"><h3>Add Reader</h3><button class="modal-close" onclick="closeModal('modal-add')">✕</button></div>
+    <form method="post" action="{{ url_for('lecteurs_add') }}">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Last Name *</label>
+            <input type="text" name="nom" class="form-control" required autofocus>
+          </div>
+          <div class="form-group">
+            <label class="form-label">First Name *</label>
+            <input type="text" name="prenom" class="form-control" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-control">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input type="text" name="telephone" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Type</label>
+            <select name="type_lecteur" class="form-control">
+              <option value="Etudiant">Étudiant</option>
+              <option value="Enseignant">Enseignant</option>
+              <option value="Personnel">Personnel</option>
+              <option value="Externe">Externe</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-add')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Reader</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-backdrop" id="modal-edit">
+  <div class="modal">
+    <div class="modal-header"><h3>Edit Reader</h3><button class="modal-close" onclick="closeModal('modal-edit')">✕</button></div>
+    <form method="post" id="edit-form">
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Last Name *</label>
+            <input type="text" name="nom" id="edit-nom" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">First Name *</label>
+            <input type="text" name="prenom" id="edit-prenom" class="form-control" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" id="edit-email" class="form-control">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input type="text" name="telephone" id="edit-tel" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Type</label>
+            <select name="type_lecteur" id="edit-type" class="form-control">
+              <option value="Etudiant">Étudiant</option>
+              <option value="Enseignant">Enseignant</option>
+              <option value="Personnel">Personnel</option>
+              <option value="Externe">Externe</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-edit')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openEditModal(id, nom, prenom, email, tel, type) {
+  document.getElementById('edit-nom').value = nom;
+  document.getElementById('edit-prenom').value = prenom;
+  document.getElementById('edit-email').value = email;
+  document.getElementById('edit-tel').value = tel;
+  document.getElementById('edit-type').value = type;
+  document.getElementById('edit-form').action = `/lecteurs/${id}/edit`;
+  openModal('modal-edit');
+}
+</script>
+{% endblock %}

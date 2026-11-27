@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Loans{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <h2>🔄 Loans Management</h2>
+  <div class="topbar-actions">
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <a href="{{ url_for('prets') }}" class="btn btn-sm {% if filtre=='all' %}btn-primary{% else %}btn-outline{% endif %}">All</a>
+      <a href="{{ url_for('prets') }}?filtre=actifs" class="btn btn-sm {% if filtre=='actifs' %}btn-primary{% else %}btn-outline{% endif %}">Active</a>
+      <a href="{{ url_for('prets') }}?filtre=retard" class="btn btn-sm {% if filtre=='retard' %}btn-danger{% else %}btn-outline{% endif %}">Overdue</a>
+      <a href="{{ url_for('prets') }}?filtre=retournes" class="btn btn-sm {% if filtre=='retournes' %}btn-success{% else %}btn-outline{% endif %}">Returned</a>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('modal-add')">+ New Loan</button>
+  </div>
+</div>
+
+<div class="content">
+  <p class="result-info"><strong>{{ "{:,}".format(total) }}</strong> loan{{ 's' if total != 1 else '' }}</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Reader</th><th>Book</th><th>Copy Code</th>
+          <th>Loan Date</th><th>Due Date</th><th>Status</th><th style="width:120px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in prets %}
+        <tr>
+          <td>{{ p.id_pret }}</td>
+          <td>{{ p.lecteur_nom }}</td>
+          <td title="{{ p.titre }}">{{ p.titre[:40] }}{% if p.titre|length > 40 %}…{% endif %}</td>
+          <td><span class="cote-tag">{{ p.code_inventaire }}</span></td>
+          <td>{{ p.date_pret }}</td>
+          <td>{{ p.date_retour_prevue }}</td>
+          <td>
+            {% if p.statut == 'En cours' %}
+              <span class="badge badge-yellow">🟡 Active</span>
+            {% elif p.statut == 'Retourne' %}
+              <span class="badge badge-green">✓ Returned</span>
+            {% else %}
+              <span class="badge badge-red">⚠ Overdue</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex; gap:4px;">
+              {% if p.statut == 'En cours' %}
+              <form method="post" action="{{ url_for('prets_return', id=p.id_pret) }}"
+                    onsubmit="return confirm(this.getAttribute('data-confirm'))" data-confirm="Mark this copy as returned?" style="display:inline;">
+                <button type="submit" class="btn btn-success btn-xs">↩ Return</button>
+              </form>
+              {% endif %}
+              <form method="post" action="{{ url_for('prets_delete', id=p.id_pret) }}"
+                    onsubmit="return confirm(this.getAttribute('data-confirm'))" data-confirm="Delete this loan record?" style="display:inline;">
+                <button type="submit" class="btn btn-danger btn-xs">🗑</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8">
+          <div class="empty-state">
+            <div class="empty-icon">🔄</div>
+            <p>No loans found. Create the first one!</p>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pages > 1 %}
+  <div class="pagination">
+    <a class="page-link {% if page<=1 %}disabled{% endif %}" href="?page={{ page-1 }}&filtre={{ filtre }}">‹</a>
+    {% for p in range([1,page-3]|max, [pages+1,page+4]|min) %}
+    <a class="page-link {% if p==page %}active{% endif %}" href="?page={{ p }}&filtre={{ filtre }}">{{ p }}</a>
+    {% endfor %}
+    <a class="page-link {% if page>=pages %}disabled{% endif %}" href="?page={{ page+1 }}&filtre={{ filtre }}">›</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- New Loan Modal -->
+<div class="modal-backdrop" id="modal-add">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>📖 New Loan</h3>
+      <button class="modal-close" onclick="closeModal('modal-add')">✕</button>
+    </div>
+    <form method="post" action="{{ url_for('prets_add') }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Reader *</label>
+          <select name="id_lecteur" id="id_lecteur_select" class="form-control" required>
+            <option value="">— Select reader —</option>
+            {% for l in lecteurs %}
+            <option value="{{ l.id_lecteur }}">{{ l.nom }} {{ l.prenom }}</option>
+            {% endfor %}
+          </select>
+          {% if not lecteurs %}
+          <p style="font-size:12px; color:var(--yellow); margin-top:6px;">⚠ No readers registered. <a href="{{ url_for('lecteurs') }}" style="color:var(--accent-light);">Add a reader first</a>.</p>
+          {% endif %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Available Copy *</label>
+          <select name="id_exemplaire" id="id_exemplaire_select" class="form-control" required>
+            <option value="">— Select a copy —</option>
+            {% for ex in disponibles %}
+            <option value="{{ ex.id_exemplaire }}">{{ ex.code_inventaire }} — {{ ex.titre[:50] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Loan Date</label>
+            <input type="date" name="date_pret" class="form-control" value="{{ today }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Due Date *</label>
+            <input type="date" name="date_retour_prevue" class="form-control" value="{{ default_retour }}" required>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-add')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Loan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Initialize Tom Select for searchable dropdowns when modal opens
+  function initPretsSelects() {
+    new TomSelect("#id_lecteur_select", {
+      create: false,
+      sortField: { field: "text", direction: "asc" }
+    });
+    new TomSelect("#id_exemplaire_select", {
+      create: false,
+      sortField: { field: "text", direction: "asc" }
+    });
+  }
+
+  // Hook into openModal for modal-add to initialize the selects if not already
+  const originalOpenModal = window.openModal;
+  window.openModal = function(id) {
+    originalOpenModal(id);
+    if (id === 'modal-add') {
+      if (!document.getElementById('id_lecteur_select').tomselect) {
+        initPretsSelects();
+      }
+    }
+  };
+</script>
+{% endblock %}

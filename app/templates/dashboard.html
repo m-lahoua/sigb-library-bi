@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}Analytics Dashboard{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px,1fr)); gap:14px; margin-bottom:24px; }
+  .kpi { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:18px 14px; text-align:center; transition:var(--transition); }
+  .kpi:hover { border-color:var(--border-hover); transform:translateY(-2px); }
+  .kpi-num { font-size:26px; font-weight:800; color:var(--accent-light); line-height:1; margin-bottom:4px; }
+  .kpi-lbl { font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:.6px; }
+  .charts-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .chart-box { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:22px; }
+  .chart-box.full { grid-column:1/-1; }
+  .chart-title { font-size:14px; font-weight:600; color:var(--text-primary); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+  .chart-wrap { position:relative; height:260px; }
+  @media(max-width:900px){ .charts-grid { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <h2>📊 Analytics Dashboard</h2>
+  <div class="topbar-actions">
+    <span id="load-status" style="font-size:12px; color:var(--text-muted);">Loading data…</span>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- KPI row -->
+  <div class="kpi-grid" id="kpi-grid">
+    <div class="kpi"><div class="kpi-num" id="kpi-livres">…</div><div class="kpi-lbl">📖 Books</div></div>
+    <div class="kpi"><div class="kpi-num" id="kpi-auteurs">…</div><div class="kpi-lbl">✍️ Authors</div></div>
+    <div class="kpi"><div class="kpi-num" id="kpi-matieres">…</div><div class="kpi-lbl">🏷️ Subjects</div></div>
+    <div class="kpi"><div class="kpi-num" id="kpi-editeurs">…</div><div class="kpi-lbl">🏢 Publishers</div></div>
+    <div class="kpi"><div class="kpi-num" id="kpi-exemplaires">…</div><div class="kpi-lbl">📦 Copies</div></div>
+    <div class="kpi"><div class="kpi-num" id="kpi-lecteurs">…</div><div class="kpi-lbl">👤 Readers</div></div>
+    <div class="kpi"><div class="kpi-num" id="kpi-prets" style="color:var(--yellow)">…</div><div class="kpi-lbl">🔄 Active Loans</div></div>
+  </div>
+
+  <!-- Charts grid -->
+  <div class="charts-grid">
+
+    <!-- 1. Top subjects -->
+    <div class="chart-box full">
+      <div class="chart-title">📚 Top 15 Subjects by Book Count</div>
+      <div class="chart-wrap"><canvas id="chart-matieres"></canvas></div>
+    </div>
+
+    <!-- 2. Publications per year -->
+    <div class="chart-box full">
+      <div class="chart-title">📅 Publications Over Time (by year)</div>
+      <div class="chart-wrap" style="height:220px;"><canvas id="chart-annees"></canvas></div>
+    </div>
+
+    <!-- 3. Language distribution -->
+    <div class="chart-box">
+      <div class="chart-title">🌍 Collection by Language</div>
+      <div class="chart-wrap"><canvas id="chart-langues"></canvas></div>
+    </div>
+
+    <!-- 4. French vs Arabic by decade -->
+    <div class="chart-box">
+      <div class="chart-title">📖 FR vs AR Books by Decade</div>
+      <div class="chart-wrap"><canvas id="chart-decennies"></canvas></div>
+    </div>
+
+    <!-- 5. Top publishers -->
+    <div class="chart-box">
+      <div class="chart-title">🏢 Top 12 Publishers</div>
+      <div class="chart-wrap"><canvas id="chart-editeurs"></canvas></div>
+    </div>
+
+    <!-- 6. Top cities -->
+    <div class="chart-box">
+      <div class="chart-title">🌆 Top 15 Cities of Publication</div>
+      <div class="chart-wrap"><canvas id="chart-villes"></canvas></div>
+    </div>
+
+    <!-- 7. Loan status -->
+    <div class="chart-box">
+      <div class="chart-title">🔄 Loan Status Distribution</div>
+      <div class="chart-wrap" style="height:220px;"><canvas id="chart-prets"></canvas></div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ── Shared chart defaults ───────────────────────────────────
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.plugins.legend.labels.boxWidth = 12;
+
+const ACCENT = '#6366f1';
+const PALETTE = [
+  '#6366f1','#a855f7','#3b82f6','#10b981','#f59e0b',
+  '#f97316','#ef4444','#06b6d4','#84cc16','#ec4899',
+  '#8b5cf6','#14b8a6','#f43f5e','#0ea5e9','#22c55e'
+];
+
+function fmt(n) { return Number(n).toLocaleString(); }
+
+// ── Fetch & render ──────────────────────────────────────────
+async function loadAll() {
+  try {
+    const [summary, matieres, annees, langues, decennies, editeurs, villes, prets] = await Promise.all([
+      fetch('/api/stats/summary').then(r=>r.json()),
+      fetch('/api/stats/matieres').then(r=>r.json()),
+      fetch('/api/stats/annees').then(r=>r.json()),
+      fetch('/api/stats/langues').then(r=>r.json()),
+      fetch('/api/stats/decennies').then(r=>r.json()),
+      fetch('/api/stats/editeurs').then(r=>r.json()),
+      fetch('/api/stats/villes').then(r=>r.json()),
+      fetch('/api/stats/prets_statut').then(r=>r.json()),
+    ]);
+
+    // KPIs
+    document.getElementById('kpi-livres').textContent      = fmt(summary.livres);
+    document.getElementById('kpi-auteurs').textContent     = fmt(summary.auteurs);
+    document.getElementById('kpi-matieres').textContent    = fmt(summary.matieres);
+    document.getElementById('kpi-editeurs').textContent    = fmt(summary.editeurs);
+    document.getElementById('kpi-exemplaires').textContent = fmt(summary.exemplaires);
+    document.getElementById('kpi-lecteurs').textContent    = fmt(summary.lecteurs);
+    document.getElementById('kpi-prets').textContent       = fmt(summary.prets_actifs);
+    document.getElementById('load-status').textContent     = 'Data loaded ✓';
+
+    // 1. Matieres – Horizontal Bar
+    new Chart(document.getElementById('chart-matieres'), {
+      type: 'bar',
+      data: {
+        labels: matieres.map(d=>d.label),
+        datasets: [{ data: matieres.map(d=>d.value), backgroundColor: PALETTE, borderRadius: 6, barThickness: 16 }]
+      },
+      options: {
+        indexAxis: 'y',
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.05)' } },
+          y: { ticks: { font: { size: 11 } } }
+        }
+      }
+    });
+
+    // 2. Publications per year – Area line
+    new Chart(document.getElementById('chart-annees'), {
+      type: 'line',
+      data: {
+        labels: annees.map(d=>d.label),
+        datasets: [{
+          label: 'Books',
+          data: annees.map(d=>d.value),
+          borderColor: ACCENT,
+          backgroundColor: 'rgba(99,102,241,0.12)',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 2,
+          pointHoverRadius: 5,
+        }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false } },
+          y: { grid: { color: 'rgba(255,255,255,0.05)' } }
+        }
+      }
+    });
+
+    // 3. Languages – Doughnut
+    new Chart(document.getElementById('chart-langues'), {
+      type: 'doughnut',
+      data: {
+        labels: langues.map(d=>d.label),
+        datasets: [{ data: langues.map(d=>d.value), backgroundColor: PALETTE, borderWidth: 0, hoverOffset: 6 }]
+      },
+      options: {
+        cutout: '60%',
+        plugins: { legend: { position: 'right' } }
+      }
+    });
+
+    // 4. Decades FR vs AR – Grouped Bar
+    new Chart(document.getElementById('chart-decennies'), {
+      type: 'bar',
+      data: {
+        labels: decennies.map(d=>d.decade+'s'),
+        datasets: [
+          { label: 'French (BUF)', data: decennies.map(d=>d.french), backgroundColor: '#3b82f6', borderRadius: 4 },
+          { label: 'Arabic (BUA)', data: decennies.map(d=>d.arabic), backgroundColor: '#a855f7', borderRadius: 4 },
+        ]
+      },
+      options: {
+        scales: {
+          x: { grid: { display: false } },
+          y: { grid: { color: 'rgba(255,255,255,0.05)' } }
+        }
+      }
+    });
+
+    // 5. Top publishers – Horizontal Bar
+    new Chart(document.getElementById('chart-editeurs'), {
+      type: 'bar',
+      data: {
+        labels: editeurs.map(d=>d.label.substring(0,28)),
+        datasets: [{ data: editeurs.map(d=>d.value), backgroundColor: '#10b981', borderRadius: 6, barThickness: 14 }]
+      },
+      options: {
+        indexAxis: 'y',
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.05)' } },
+          y: { ticks: { font: { size: 11 } } }
+        }
+      }
+    });
+
+    // 6. Top cities – Horizontal Bar
+    new Chart(document.getElementById('chart-villes'), {
+      type: 'bar',
+      data: {
+        labels: villes.map(d=>d.label),
+        datasets: [{ data: villes.map(d=>d.value), backgroundColor: '#f59e0b', borderRadius: 6, barThickness: 14 }]
+      },
+      options: {
+        indexAxis: 'y',
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.05)' } },
+          y: { ticks: { font: { size: 11 } } }
+        }
+      }
+    });
+
+    // 7. Loan status – Doughnut
+    if (prets.length > 0) {
+      new Chart(document.getElementById('chart-prets'), {
+        type: 'doughnut',
+        data: {
+          labels: prets.map(d=>d.label),
+          datasets: [{ data: prets.map(d=>d.value), backgroundColor: ['#f59e0b','#10b981','#ef4444'], borderWidth: 0 }]
+        },
+        options: { cutout: '55%', plugins: { legend: { position: 'bottom' } } }
+      });
+    } else {
+      document.getElementById('chart-prets').parentElement.innerHTML =
+        '<div class="empty-state"><div class="empty-icon">🔄</div><p>No loan data yet.</p></div>';
+    }
+
+  } catch(err) {
+    document.getElementById('load-status').textContent = 'Error loading data';
+    console.error(err);
+  }
+}
+
+loadAll();
+</script>
+{% endblock %}

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SIGB{% endblock %} — Library Management</title>
+  <meta name="description" content="Système Intégré de Gestion de Bibliothèque — University Library Management System">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css">
+  <style>
+    /* Tom Select dark theme overrides */
+    .ts-wrapper { flex: 1; }
+    .ts-control { background: rgba(255,255,255,0.05) !important; border: 1px solid var(--border) !important; border-radius: var(--radius-sm) !important; color: var(--text-primary) !important; min-height: 38px; }
+    .ts-control:focus-within { border-color: var(--accent) !important; box-shadow: 0 0 0 3px var(--accent-glow) !important; }
+    .ts-dropdown { background: var(--bg-surface) !important; border: 1px solid var(--border) !important; color: var(--text-primary) !important; border-radius: var(--radius-sm) !important; }
+    .ts-dropdown .option { color: var(--text-secondary) !important; padding: 8px 12px !important; }
+    .ts-dropdown .option:hover, .ts-dropdown .option.active { background: rgba(99,102,241,0.15) !important; color: var(--text-primary) !important; }
+    .ts-dropdown .option.selected { background: rgba(99,102,241,0.25) !important; color: var(--accent-light) !important; }
+    .ts-control input { color: var(--text-primary) !important; }
+    .ts-control .item { background: rgba(99,102,241,0.15) !important; color: var(--accent-light) !important; border-radius: 4px !important; border: none !important; }
+    .ts-control .item .remove { color: var(--text-muted) !important; border-left: 1px solid rgba(99,102,241,0.2) !important; }
+    .ts-wrapper.multi .ts-control { padding: 4px 6px; }
+    .ts-dropdown-content { max-height: 220px; }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<!-- ── Sidebar ───────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">📚</div>
+    <div>
+      <h1>SIGB</h1>
+      <p>Library System</p>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="sidebar-section">Overview</div>
+    <a href="{{ url_for('index') }}"
+       class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">
+      <span class="nav-icon">🏠</span>
+      <span>Dashboard Home</span>
+    </a>
+    <a href="{{ url_for('dashboard') }}"
+       class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+      <span class="nav-icon">📊</span>
+      <span>Analytics</span>
+    </a>
+
+    <div class="sidebar-section">Catalog</div>
+    <a href="{{ url_for('livres') }}"
+       class="nav-link {% if 'livres' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">📖</span>
+      <span>Books</span>
+    </a>
+    <a href="{{ url_for('auteurs') }}"
+       class="nav-link {% if 'auteurs' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">✍️</span>
+      <span>Authors</span>
+    </a>
+    <a href="{{ url_for('matieres') }}"
+       class="nav-link {% if 'matieres' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">🏷️</span>
+      <span>Subjects</span>
+    </a>
+    <a href="{{ url_for('editeurs') }}"
+       class="nav-link {% if 'editeurs' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">🏢</span>
+      <span>Publishers</span>
+    </a>
+
+    <div class="sidebar-section">Circulation</div>
+    <a href="{{ url_for('exemplaires') }}"
+       class="nav-link {% if 'exemplaires' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">📦</span>
+      <span>Copies</span>
+    </a>
+    <a href="{{ url_for('lecteurs') }}"
+       class="nav-link {% if 'lecteurs' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">👤</span>
+      <span>Readers</span>
+    </a>
+    <a href="{{ url_for('prets') }}"
+       class="nav-link {% if 'prets' in request.endpoint %}active{% endif %}">
+      <span class="nav-icon">🔄</span>
+      <span>Loans</span>
+    </a>
+  </nav>
+</aside>
+
+<!-- ── Flash messages ────────────────────────────────────── -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-container" id="flash-container">
+  {% for category, message in messages %}
+  <div class="flash flash-{{ category }}" onclick="this.remove()">
+    <span>{% if category == 'success' %}✓{% elif category == 'error' %}✕{% else %}ℹ{% endif %}</span>
+    <span>{{ message }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- ── Main ──────────────────────────────────────────────── -->
+<main class="main">
+  {% block content %}{% endblock %}
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+<script>
+// Auto-dismiss flash messages
+setTimeout(() => {
+  document.querySelectorAll('.flash').forEach(el => el.remove());
+}, 4000);
+
+// Modal helpers
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+// Close modal on backdrop click
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal-backdrop')) {
+    e.target.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+});
+// Close on Escape
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-backdrop.open').forEach(m => {
+      m.classList.remove('open');
+      document.body.style.overflow = '';
+    });
+  }
+});
+</script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

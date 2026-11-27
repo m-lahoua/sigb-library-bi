@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Copies{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <h2>📦 Physical Copies</h2>
+  <div class="topbar-actions">
+    <form class="search-form" method="get">
+      <input type="search" name="q" class="search-input" placeholder="Search inventory code, title..." value="{{ search }}">
+      <button type="submit" class="btn btn-outline btn-sm">Search</button>
+      {% if search %}<a href="{{ url_for('exemplaires') }}" class="btn btn-outline btn-sm">✕</a>{% endif %}
+    </form>
+    <button class="btn btn-primary" onclick="openModal('modal-add')">+ Add Copy</button>
+  </div>
+</div>
+
+<div class="content">
+  <p class="result-info"><strong>{{ "{:,}".format(total) }}</strong> copies — page {{ page }} of {{ pages }}</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Inventory Code</th><th>Book Title</th><th>Cote</th><th>Status</th><th style="width:110px;">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for ex in exemplaires %}
+        <tr>
+          <td><span class="cote-tag">{{ ex.code_inventaire }}</span></td>
+          <td title="{{ ex.titre }}">{{ ex.titre[:50] }}{% if ex.titre|length > 50 %}…{% endif %}</td>
+          <td><span class="cote-tag">{{ ex.cote }}</span></td>
+          <td>
+            {% if ex.etat == 'Disponible' %}
+              <span class="badge badge-green">● Disponible</span>
+            {% elif ex.etat == 'Emprunte' %}
+              <span class="badge badge-yellow">● Emprunté</span>
+            {% elif ex.etat == 'En réparation' %}
+              <span class="badge badge-blue">● En réparation</span>
+            {% else %}
+              <span class="badge badge-red">● {{ ex.etat }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex; gap:4px;">
+              <button class="btn btn-outline btn-xs"
+                      onclick="openEditModal({{ ex.id_exemplaire }}, '{{ ex.etat }}')">✏️</button>
+              <form method="post" action="{{ url_for('exemplaires_delete', id=ex.id_exemplaire) }}"
+                    onsubmit="return confirm(this.getAttribute('data-confirm'))" data-confirm="Delete this copy?" style="display:inline;">
+                <button type="submit" class="btn btn-danger btn-xs">🗑</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5"><div class="empty-state"><div class="empty-icon">📦</div><p>No copies found.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pages > 1 %}
+  <div class="pagination">
+    <a class="page-link {% if page<=1 %}disabled{% endif %}" href="?page={{ page-1 }}{% if search %}&q={{ search }}{% endif %}">‹</a>
+    {% for p in range([1,page-3]|max, [pages+1,page+4]|min) %}
+    <a class="page-link {% if p==page %}active{% endif %}" href="?page={{ p }}{% if search %}&q={{ search }}{% endif %}">{{ p }}</a>
+    {% endfor %}
+    <a class="page-link {% if page>=pages %}disabled{% endif %}" href="?page={{ page+1 }}{% if search %}&q={{ search }}{% endif %}">›</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Add Modal -->
+<div class="modal-backdrop" id="modal-add">
+  <div class="modal">
+    <div class="modal-header"><h3>Add Copy</h3><button class="modal-close" onclick="closeModal('modal-add')">✕</button></div>
+    <form method="post" action="{{ url_for('exemplaires_add') }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Book *</label>
+          <select name="id_livre" id="id_livre_select" class="form-control" required>
+            <option value="">— Select a book —</option>
+            {% for l in livres %}
+            <option value="{{ l.id_livre }}">{{ l.cote }} — {{ l.titre[:60] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Inventory Code *</label>
+          <input type="text" name="code_inventaire" class="form-control" required placeholder="e.g. BUF-12345">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select name="etat" class="form-control">
+            <option value="Disponible">Disponible</option>
+            <option value="En réparation">En réparation</option>
+            <option value="Perdu">Perdu</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-add')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Copy</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-backdrop" id="modal-edit">
+  <div class="modal">
+    <div class="modal-header"><h3>Update Copy Status</h3><button class="modal-close" onclick="closeModal('modal-edit')">✕</button></div>
+    <form method="post" id="edit-form">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select name="etat" id="edit-etat" class="form-control">
+            <option value="Disponible">Disponible</option>
+            <option value="Emprunte">Emprunté</option>
+            <option value="En réparation">En réparation</option>
+            <option value="Perdu">Perdu</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-edit')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openEditModal(id, etat) {
+  document.getElementById('edit-etat').value = etat;
+  document.getElementById('edit-form').action = `/exemplaires/${id}/edit`;
+  openModal('modal-edit');
+}
+
+  // Initialize Tom Select for searchable dropdowns when modal opens
+  function initExemplairesSelects() {
+    new TomSelect("#id_livre_select", {
+      create: false,
+      sortField: { field: "text", direction: "asc" }
+    });
+  }
+
+  // Hook into openModal for modal-add
+  const originalOpenModal = window.openModal;
+  window.openModal = function(id) {
+    originalOpenModal(id);
+    if (id === 'modal-add') {
+      if (!document.getElementById('id_livre_select').tomselect) {
+        initExemplairesSelects();
+      }
+    }
+  };
+</script>
+{% endblock %}

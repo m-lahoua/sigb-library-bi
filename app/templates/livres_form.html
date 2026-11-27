@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}{{ action }} Book{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <h2>{% if action == 'Add' %}➕ Add New Book{% else %}✏️ Edit Book{% endif %}</h2>
+  <div class="topbar-actions">
+    <a href="{{ url_for('livres') }}" class="btn btn-outline">← Back to Books</a>
+  </div>
+</div>
+
+<div class="content">
+  <div class="card" style="max-width: 780px; margin: 0 auto;">
+    <form method="post">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Cote *</label>
+          <input type="text" name="cote" class="form-control" required value="{{ livre.cote if livre else '' }}"
+            placeholder="e.g. 001.18/01">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Year of Publication</label>
+          <input type="number" name="annee" class="form-control" min="1000" max="3000"
+            value="{{ livre.annee if livre else '' }}" placeholder="e.g. 1985">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Title *</label>
+        <input type="text" name="titre" class="form-control" required value="{{ livre.titre if livre else '' }}"
+          placeholder="Full book title">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Publisher</label>
+          <select name="id_editeur" id="id_editeur_select" class="form-control">
+            <option value="">— None —</option>
+            {% for e in editeurs %}
+            <option value="{{ e.id_editeur }}" {% if livre and livre.id_editeur==e.id_editeur %}selected{% endif %}>
+              {{ e.nom }}{% if e.ville %} ({{ e.ville }}){% endif %}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Language</label>
+          <select name="id_langue" id="id_langue_select" class="form-control">
+            <option value="">— None —</option>
+            {% for l in langues %}
+            <option value="{{ l.id_langue }}" {% if livre and livre.id_langue==l.id_langue %}selected{% endif %}>
+              {{ l.libelle }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Number of Pages</label>
+        <input type="number" name="nb_pages" class="form-control" min="1" value="{{ livre.nb_pages if livre else '' }}"
+          placeholder="e.g. 320">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Authors</label>
+          <select name="auteur_ids" id="auteur_ids_select" class="form-control" multiple>
+            {% for a in auteurs %}
+            <option value="{{ a.id_auteur }}" {% if sel_aut is defined and a.id_auteur in sel_aut %}selected{% endif %}>
+              {{ a.nom }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Subjects</label>
+          <select name="matiere_ids" id="matiere_ids_select" class="form-control" multiple>
+            {% for m in matieres %}
+            <option value="{{ m.id_matiere }}" {% if sel_mat is defined and m.id_matiere in sel_mat %}selected{% endif
+              %}>
+              {{ m.libelle }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; justify-content:flex-end; margin-top:8px;">
+        <a href="{{ url_for('livres') }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary">
+          {% if action == 'Add' %}➕ Add Book{% else %}💾 Save Changes{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    new TomSelect("#id_editeur_select", {
+      create: false,
+      sortField: { field: "text", direction: "asc" }
+    });
+    new TomSelect("#id_langue_select", {
+      create: false,
+      sortField: { field: "text", direction: "asc" }
+    });
+    new TomSelect("#auteur_ids_select", {
+      plugins: ['remove_button'],
+      sortField: { field: "text", direction: "asc" }
+    });
+    new TomSelect("#matiere_ids_select", {
+      plugins: ['remove_button'],
+      sortField: { field: "text", direction: "asc" }
+    });
+  });
+</script>
+{% endblock %}

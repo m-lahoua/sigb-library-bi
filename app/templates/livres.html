@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Books{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <h2>📖 Books Catalog</h2>
+  <div class="topbar-actions">
+    <form class="search-form" method="get">
+      <input type="search" name="q" class="search-input" placeholder="Search title, author, cote..." value="{{ search }}">
+      <button type="submit" class="btn btn-outline btn-sm">Search</button>
+      {% if search %}<a href="{{ url_for('livres') }}" class="btn btn-outline btn-sm">✕</a>{% endif %}
+    </form>
+    <a href="{{ url_for('livres_add') }}" class="btn btn-primary">+ Add Book</a>
+  </div>
+</div>
+
+<div class="content">
+  <p class="result-info">
+    {% if search %}Results for "<strong>{{ search }}</strong>": {% endif %}
+    <strong>{{ "{:,}".format(total) }}</strong> book{{ 's' if total != 1 else '' }}
+    — page {{ page }} of {{ pages }}
+  </p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Cote</th>
+          <th>Title</th>
+          <th>Author(s)</th>
+          <th>Publisher</th>
+          <th>Year</th>
+          <th>Subject(s)</th>
+          <th>Lang</th>
+          <th>Src</th>
+          <th style="width:100px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in livres %}
+        <tr>
+          <td><span class="cote-tag">{{ b.cote }}</span></td>
+          <td title="{{ b.titre }}">{{ b.titre[:55] }}{% if b.titre|length > 55 %}…{% endif %}</td>
+          <td title="{{ b.auteurs or '' }}">{{ (b.auteurs or '—')[:35] }}{% if b.auteurs and b.auteurs|length > 35 %}…{% endif %}</td>
+          <td>{{ b.editeur or '—' }}</td>
+          <td>{{ b.annee or '—' }}</td>
+          <td title="{{ b.matieres or '' }}">{{ (b.matieres or '—')[:30] }}{% if b.matieres and b.matieres|length > 30 %}…{% endif %}</td>
+          <td>
+            <span class="badge {% if b.langue and 'عرب' in b.langue %}badge-purple{% else %}badge-blue{% endif %}">
+              {{ '🇫🇷 FR' if b.langue and 'ran' in b.langue else '🇸🇦 AR' if b.langue and 'عرب' in b.langue else (b.langue or '—') }}
+            </span>
+          </td>
+          <td>
+            <span class="badge source-{{ b.source|lower }}">{{ b.source }}</span>
+          </td>
+          <td>
+            <div style="display:flex; gap:4px;">
+              <a href="{{ url_for('livres_edit', id=b.id_livre) }}" class="btn btn-outline btn-xs">✏️</a>
+              <form method="post" action="{{ url_for('livres_delete', id=b.id_livre) }}"
+                    onsubmit="return confirm(this.getAttribute('data-confirm'))" data-confirm="Delete this book?" style="display:inline;">
+                <button type="submit" class="btn btn-danger btn-xs">🗑</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9">
+          <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <p>No books found{% if search %} for "{{ search }}"{% endif %}.</p>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if pages > 1 %}
+  <div class="pagination">
+    <a class="page-link {% if page <= 1 %}disabled{% endif %}"
+       href="?page={{ page-1 }}{% if search %}&q={{ search }}{% endif %}">‹</a>
+    {% for p in range([1, page-3]|max, [pages+1, page+4]|min) %}
+    <a class="page-link {% if p == page %}active{% endif %}"
+       href="?page={{ p }}{% if search %}&q={{ search }}{% endif %}">{{ p }}</a>
+    {% endfor %}
+    <a class="page-link {% if page >= pages %}disabled{% endif %}"
+       href="?page={{ page+1 }}{% if search %}&q={{ search }}{% endif %}">›</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

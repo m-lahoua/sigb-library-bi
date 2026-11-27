@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <h2>Library Overview</h2>
+  <div class="topbar-actions">
+    <a href="{{ url_for('livres_add') }}" class="btn btn-primary">+ Add Book</a>
+  </div>
+</div>
+
+<div class="content">
+  <!-- KPI Stats -->
+  <div class="stats-grid">
+    <a href="{{ url_for('livres') }}" class="stat-card" style="--card-color:#6366f1; text-decoration:none;">
+      <div class="stat-icon">📖</div>
+      <div class="stat-number">{{ "{:,}".format(stats.livres) }}</div>
+      <div class="stat-label">Books</div>
+    </a>
+    <a href="{{ url_for('auteurs') }}" class="stat-card" style="--card-color:#a855f7; text-decoration:none;">
+      <div class="stat-icon">✍️</div>
+      <div class="stat-number">{{ "{:,}".format(stats.auteurs) }}</div>
+      <div class="stat-label">Authors</div>
+    </a>
+    <a href="{{ url_for('matieres') }}" class="stat-card" style="--card-color:#f59e0b; text-decoration:none;">
+      <div class="stat-icon">🏷️</div>
+      <div class="stat-number">{{ "{:,}".format(stats.matieres) }}</div>
+      <div class="stat-label">Subjects</div>
+    </a>
+    <a href="{{ url_for('editeurs') }}" class="stat-card" style="--card-color:#3b82f6; text-decoration:none;">
+      <div class="stat-icon">🏢</div>
+      <div class="stat-number">{{ "{:,}".format(stats.editeurs) }}</div>
+      <div class="stat-label">Publishers</div>
+    </a>
+    <a href="{{ url_for('exemplaires') }}" class="stat-card" style="--card-color:#10b981; text-decoration:none;">
+      <div class="stat-icon">📦</div>
+      <div class="stat-number">{{ "{:,}".format(stats.exemplaires) }}</div>
+      <div class="stat-label">Copies</div>
+    </a>
+    <a href="{{ url_for('lecteurs') }}" class="stat-card" style="--card-color:#f97316; text-decoration:none;">
+      <div class="stat-icon">👤</div>
+      <div class="stat-number">{{ "{:,}".format(stats.lecteurs) }}</div>
+      <div class="stat-label">Readers</div>
+    </a>
+    <a href="{{ url_for('prets') }}?filtre=actifs" class="stat-card" style="--card-color:#ef4444; text-decoration:none;">
+      <div class="stat-icon">🔄</div>
+      <div class="stat-number">{{ stats.prets_actifs }}</div>
+      <div class="stat-label">Active Loans</div>
+    </a>
+  </div>
+
+  <!-- Recent Books -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">📚 Recently Added Books</div>
+      <a href="{{ url_for('livres') }}" class="btn btn-outline btn-sm">View all →</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Cote</th>
+            <th>Title</th>
+            <th>Year</th>
+            <th>Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in recent %}
+          <tr>
+            <td><span class="cote-tag">{{ b.cote }}</span></td>
+            <td>{{ b.titre }}</td>
+            <td>{{ b.annee or '—' }}</td>
+            <td>
+              <span class="badge badge-{{ 'blue' if b.source=='BUF' else 'purple' if b.source=='BUA' else 'green' }}">
+                {{ b.source }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Quick links -->
+  <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:16px; margin-top:20px;">
+    <a href="{{ url_for('dashboard') }}" class="card" style="text-decoration:none; display:flex; align-items:center; gap:14px; padding:18px;">
+      <span style="font-size:28px;">📊</span>
+      <div>
+        <div style="font-weight:600; color:var(--text-primary);">Analytics Dashboard</div>
+        <div style="font-size:12px; color:var(--text-muted);">Charts & insights</div>
+      </div>
+    </a>
+    <a href="{{ url_for('prets') }}" class="card" style="text-decoration:none; display:flex; align-items:center; gap:14px; padding:18px;">
+      <span style="font-size:28px;">🔄</span>
+      <div>
+        <div style="font-weight:600; color:var(--text-primary);">Manage Loans</div>
+        <div style="font-size:12px; color:var(--text-muted);">Borrow &amp; return</div>
+      </div>
+    </a>
+    <a href="{{ url_for('livres_add') }}" class="card" style="text-decoration:none; display:flex; align-items:center; gap:14px; padding:18px;">
+      <span style="font-size:28px;">➕</span>
+      <div>
+        <div style="font-weight:600; color:var(--text-primary);">Add New Book</div>
+        <div style="font-size:12px; color:var(--text-muted);">Manual entry</div>
+      </div>
+    </a>
+    <a href="{{ url_for('lecteurs') }}" class="card" style="text-decoration:none; display:flex; align-items:center; gap:14px; padding:18px;">
+      <span style="font-size:28px;">👤</span>
+      <div>
+        <div style="font-weight:600; color:var(--text-primary);">Manage Readers</div>
+        <div style="font-size:12px; color:var(--text-muted);">Members &amp; accounts</div>
+      </div>
+    </a>
+  </div>
+</div>
+{% endblock %}

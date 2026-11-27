@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Subjects{% endblock %}
+
+{% block content %}
+<div class="topbar">
+  <h2>🏷️ Subjects</h2>
+  <div class="topbar-actions">
+    <form class="search-form" method="get">
+      <input type="search" name="q" class="search-input" placeholder="Search subject..." value="{{ search }}">
+      <button type="submit" class="btn btn-outline btn-sm">Search</button>
+      {% if search %}<a href="{{ url_for('matieres') }}" class="btn btn-outline btn-sm">✕</a>{% endif %}
+    </form>
+    <button class="btn btn-primary" onclick="openModal('modal-add')">+ Add Subject</button>
+  </div>
+</div>
+
+<div class="content">
+  <p class="result-info"><strong>{{ "{:,}".format(total) }}</strong> subjects — page {{ page }} of {{ pages }}</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Subject Label</th><th>Books</th><th style="width:100px;">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for m in matieres %}
+        <tr>
+          <td>{{ m.libelle }}</td>
+          <td><span class="badge badge-yellow">{{ m.nb_livres }}</span></td>
+          <td>
+            <div style="display:flex; gap:4px;">
+              <button class="btn btn-outline btn-xs"
+                      onclick="openEditModal({{ m.id_matiere }}, {{ m.libelle|tojson }})">✏️</button>
+              <form method="post" action="{{ url_for('matieres_delete', id=m.id_matiere) }}"
+                    onsubmit="return confirm(this.getAttribute('data-confirm'))" data-confirm="Delete this subject?" style="display:inline;">
+                <button type="submit" class="btn btn-danger btn-xs">🗑</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3"><div class="empty-state"><div class="empty-icon">🏷️</div><p>No subjects found.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pages > 1 %}
+  <div class="pagination">
+    <a class="page-link {% if page<=1 %}disabled{% endif %}" href="?page={{ page-1 }}{% if search %}&q={{ search }}{% endif %}">‹</a>
+    {% for p in range([1,page-3]|max, [pages+1,page+4]|min) %}
+    <a class="page-link {% if p==page %}active{% endif %}" href="?page={{ p }}{% if search %}&q={{ search }}{% endif %}">{{ p }}</a>
+    {% endfor %}
+    <a class="page-link {% if page>=pages %}disabled{% endif %}" href="?page={{ page+1 }}{% if search %}&q={{ search }}{% endif %}">›</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="modal-backdrop" id="modal-add">
+  <div class="modal">
+    <div class="modal-header"><h3>Add Subject</h3><button class="modal-close" onclick="closeModal('modal-add')">✕</button></div>
+    <form method="post" action="{{ url_for('matieres_add') }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Subject Label *</label>
+          <input type="text" name="libelle" class="form-control" required autofocus placeholder="e.g. Computer Science">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-add')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Subject</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-edit">
+  <div class="modal">
+    <div class="modal-header"><h3>Edit Subject</h3><button class="modal-close" onclick="closeModal('modal-edit')">✕</button></div>
+    <form method="post" id="edit-form">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Subject Label *</label>
+          <input type="text" name="libelle" id="edit-libelle" class="form-control" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-edit')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function openEditModal(id, libelle) {
+  document.getElementById('edit-libelle').value = libelle;
+  document.getElementById('edit-form').action = `/matieres/${id}/edit`;
+  openModal('modal-edit');
+}
+</script>
+{% endblock %}
