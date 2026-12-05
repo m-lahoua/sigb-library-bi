@@ -4,7 +4,7 @@ An **Integrated Library Management System (ILS)** and **Business Intelligence** 
 
 ## Overview
 
-Developed for the Business Intelligence course (Master IPS — Semester 2, Faculté des Sciences de Rabat), SIGB unifies two legacy catalog sources (~25,305 books total) into a single SQLite database (`db/sigb.db`)[cite: 18]. It separates bibliographic records (`livre`) from physical copies (`exemplaire`) and supports end-to-end management of library entities alongside real-time KPI and chart visualizations.
+Developed for the Business Intelligence course (Master IPS — Semester 2, Faculté des Sciences de Rabat), SIGB unifies two legacy catalog sources (~25,305 books total) into a single SQLite database (`db/sigb.db`). It separates bibliographic records (`livre`) from physical copies (`exemplaire`) and supports end-to-end management of library entities alongside real-time KPI and chart visualizations.
 
 ## Key Features
 
@@ -16,7 +16,7 @@ Developed for the Business Intelligence course (Master IPS — Semester 2, Facul
 ## Tech Stack
 
 * **Backend & Web Framework:** Python 3.10+ (`sqlite3`, `csv`, `re`), Flask
-* **Database:** SQLite 3[cite: 18]
+* **Database:** SQLite 3
 * **Spreadsheet Parsing:** `xlrd` (for `.xls` catalog ingestion)
 * **Frontend & Visualization:** HTML5, CSS3, Vanilla JS, Chart.js, Tom Select
 
@@ -38,16 +38,16 @@ Developed for the Business Intelligence course (Master IPS — Semester 2, Facul
 ├── bua.xls                    # Raw Arabic catalog source
 ├── MCD.png                    # Conceptual Data Model diagram
 └── SIGB_Technical_Report.docx # Detailed technical report
-
+```
 
 ## Getting Started
 
-```bash
+bash
 # 1. Install required packages
-pip install flask xlrd
+`pip install flask xlrd`
 
 # 2. Build/rebuild the SQLite database and run the ETL pipeline
-python scripts/etl_run.py
+`python scripts/etl_run.py`
 
 # 3. Start the Flask web application (or run start.bat on Windows)
-python app/app.py
+`python app/app.py`
