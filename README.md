@@ -42,12 +42,12 @@ Developed for the Business Intelligence course (Master IPS — Semester 2, Facul
 
 ## Getting Started
 
-bash
+```bash
 # 1. Install required packages
-`pip install flask xlrd`
+pip install flask xlrd
 
 # 2. Build/rebuild the SQLite database and run the ETL pipeline
-`python scripts/etl_run.py`
+python scripts/etl_run.py
 
 # 3. Start the Flask web application (or run start.bat on Windows)
-`python app/app.py`
+python app/app.py
